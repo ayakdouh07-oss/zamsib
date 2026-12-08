@@ -155,9 +155,12 @@ After deployment, test the municipality selector, refresh button, charts, and mo
 - The dashboard requires an internet connection to retrieve API data and load Chart.js.
 - API availability and returned values depend on the Open-Meteo services.
 - This dashboard is for general information and is not a substitute for official weather warnings or health guidance. Follow official PAGASA advisories during severe weather.
-
+- 
 ## Credits
 
 - Weather data: [Open-Meteo Forecast API](https://open-meteo.com/en/docs)
 - Air-quality data: [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
 - Charts: [Chart.js](https://www.chartjs.org/)
+
+  ## live app link
+  https://zamsib.vercel.app/
