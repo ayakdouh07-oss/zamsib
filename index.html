@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>ZamSib Weather Forecast</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --ink:#172554; --muted:#64748b; --blue:#2563eb; --sky:#38bdf8;
+      --purple:#8b5cf6; --yellow:#fbbf24; --card:rgba(255,255,255,.92);
+      --line:#e8eef8; --shadow:0 12px 35px rgba(30,64,175,.09);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+      background:linear-gradient(135deg,#eff6ff 0%,#f5f3ff 48%,#fff7ed 100%);min-height:100vh}
+    .wrap{max-width:1180px;margin:auto;padding:26px 20px 40px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:white;font-size:25px;
+      background:linear-gradient(135deg,#2563eb,#8b5cf6);box-shadow:0 8px 20px #6366f144}
+    h1{font-size:clamp(22px,4vw,30px);margin:0;letter-spacing:-.8px}
+    .tagline{margin:4px 0 0;color:var(--muted);font-size:13px}
+    .updated{font-size:12px;color:var(--muted);background:#ffffffa8;border:1px solid white;padding:9px 13px;border-radius:30px}
+    .intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:20px 0 16px;flex-wrap:wrap}
+    .intro h2{font-size:22px;margin:0 0 5px}.intro p{margin:0;color:var(--muted);font-size:14px}
+    .selector{min-width:min(100%,270px)}
+    label{display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:7px}
+    select{width:100%;padding:12px 14px;border:1px solid #dbeafe;border-radius:13px;background:white;color:var(--ink);
+      font:inherit;font-weight:650;outline:none;box-shadow:0 4px 14px #1d4ed80d}
+    select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #3b82f626}
+    .grid{display:grid;gap:16px}
+    .hero-grid{grid-template-columns:1.35fr .85fr}
+    .card{background:var(--card);border:1px solid #ffffffd9;border-radius:22px;padding:20px;box-shadow:var(--shadow)}
+    .current{position:relative;overflow:hidden;color:white;background:linear-gradient(120deg,#2563eb,#4f46e5 62%,#8b5cf6)}
+    .current:after{content:"";position:absolute;width:250px;height:250px;border-radius:50%;right:-75px;top:-115px;background:#ffffff14}
+    .place{font-size:14px;color:#dbeafe;font-weight:650}
+    .current-main{display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative;z-index:1}
+    .temp{font-size:clamp(48px,8vw,76px);font-weight:750;letter-spacing:-4px;line-height:1.1;margin:12px 0 5px}
+    .condition{font-size:16px;color:#eff6ff}
+    .weather-emoji{font-size:clamp(64px,10vw,92px);filter:drop-shadow(0 8px 12px #17255435)}
+    .mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px;position:relative;z-index:1}
+    .mini{background:#ffffff20;border:1px solid #ffffff25;border-radius:14px;padding:11px}
+    .mini span{display:block;font-size:11px;color:#dbeafe}.mini strong{display:block;margin-top:5px;font-size:17px}
+    .side-title,.section-title{font-size:16px;font-weight:750;margin:0 0 14px}
+    .aqi-value{font-size:44px;font-weight:800;letter-spacing:-2px;margin:5px 0}
+    .aqi-pill{display:inline-block;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:750;background:#dcfce7;color:#166534}
+    .aqi-note{font-size:13px;line-height:1.5;color:var(--muted);margin-top:14px}
+    .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:26px 0 13px;flex-wrap:wrap}
+    .section-head h3{font-size:18px;margin:0}.section-head p{font-size:12px;color:var(--muted);margin:4px 0 0}
+    .forecast{grid-template-columns:repeat(7,minmax(0,1fr))}
+    .day{padding:14px 8px;text-align:center;border-radius:17px;background:#ffffffc9;border:1px solid white;box-shadow:0 5px 18px #1e40af09}
+    .day-name{font-size:12px;font-weight:750;color:#475569}.day-icon{font-size:26px;margin:10px 0}
+    .day-high{font-size:14px;font-weight:800}.day-low{font-size:12px;color:#94a3b8;margin-top:3px}
+    .rain-chance{font-size:10px;color:#0284c7;margin-top:8px}
+    .charts{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .chart-card{min-height:290px}.chart-card canvas{width:100%!important;height:220px!important}
+    .chart-card.full{grid-column:1/-1}
+    .chart-sub{font-size:12px;color:var(--muted);margin:-8px 0 12px}
+    .loading{display:none;margin:12px 0;padding:12px 14px;border-radius:12px;background:#dbeafe;color:#1d4ed8;font-size:13px}
+    .error{display:none;margin:12px 0;padding:12px 14px;border-radius:12px;background:#fee2e2;color:#991b1b;font-size:13px}
+    footer{text-align:center;color:#94a3b8;font-size:11px;margin-top:28px;line-height:1.7}
+    .refresh{border:0;background:#fff;color:#1d4ed8;padding:9px 13px;border-radius:20px;font-weight:700;cursor:pointer}
+    .refresh:hover{background:#dbeafe}
+    @media(max-width:760px){.hero-grid{grid-template-columns:1fr}.forecast{grid-template-columns:repeat(4,1fr)}.charts{grid-template-columns:1fr}.chart-card.full{grid-column:auto}}
+    @media(max-width:420px){.wrap{padding:18px 13px 30px}.forecast{grid-template-columns:repeat(2,1fr)}.mini-stats{gap:7px}.mini{padding:9px}.mini strong{font-size:15px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">☀</div>
+      <div><h1>ZamSib Weather Forecast</h1><p class="tagline">Your Local Weather, All in One Place.</p></div>
+    </div>
+    <div class="updated" id="updated">Weather data · Live API</div>
+  </header>
+
+  <div class="intro">
+    <div><h2>Weather in Zamboanga Sibugay</h2><p>Check current conditions and the 7-day forecast for your municipality.</p></div>
+    <div class="selector">
+      <label for="municipality">SELECT MUNICIPALITY</label>
+      <select id="municipality">
+        <option value="Ipil">Ipil</option><option value="Alicia">Alicia</option><option value="Buug">Buug</option>
+        <option value="Diplahan">Diplahan</option><option value="Imelda">Imelda</option><option value="Kabasalan">Kabasalan</option>
+        <option value="Mabuhay">Mabuhay</option><option value="Malangas">Malangas</option><option value="Naga">Naga</option>
+        <option value="Olutanga">Olutanga</option><option value="Payao">Payao</option><option value="Roseller Lim">Roseller Lim</option>
+        <option value="Siay">Siay</option><option value="Talusan">Talusan</option><option value="Titay">Titay</option>
+        <option value="Tungawan">Tungawan</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">Loading the latest weather information…</div>
+  <div class="error" id="error"></div>
+
+  <section class="grid hero-grid">
+    <div class="card current">
+      <div class="place" id="place">IPIL · ZAMBOANGA SIBUGAY</div>
+      <div class="current-main">
+        <div><div class="temp" id="temperature">--°</div><div class="condition" id="condition">Loading conditions…</div></div>
+        <div class="weather-emoji" id="weatherIcon">🌤️</div>
+      </div>
+      <div class="mini-stats">
+        <div class="mini"><span>Feels like</span><strong id="feels">--°</strong></div>
+        <div class="mini"><span>Humidity</span><strong id="humidity">--%</strong></div>
+        <div class="mini"><span>Wind speed</span><strong id="wind">-- km/h</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="side-title">Air Quality</h3>
+      <div style="font-size:12px;color:#64748b">US Air Quality Index (AQI)</div>
+      <div class="aqi-value" id="aqi">--</div>
+      <span class="aqi-pill" id="aqiLabel">Loading</span>
+      <p class="aqi-note" id="aqiNote">Air quality information will appear here when the API responds.</p>
+      <div style="margin-top:17px;padding-top:13px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:12px">
+        <span style="color:#64748b">PM2.5</span><strong id="pm25">-- μg/m³</strong>
+        <span style="color:#64748b">PM10</span><strong id="pm10">-- μg/m³</strong>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-head"><div><h3>7-Day Weather Forecast</h3><p>Daily outlook for the selected municipality</p></div><button class="refresh" id="refresh">↻ Refresh</button></div>
+  <section class="grid forecast" id="forecast"></section>
+
+  <div class="section-head"><div><h3>Weather Insights</h3><p>Explore the forecast through interactive charts</p></div></div>
+  <section class="grid charts">
+    <div class="card chart-card"><h3 class="section-title">Temperature Forecast</h3><p class="chart-sub">Daily minimum and maximum temperature (°C)</p><canvas id="tempChart"></canvas></div>
+    <div class="card chart-card"><h3 class="section-title">Rainfall Forecast</h3><p class="chart-sub">Expected daily rainfall (mm)</p><canvas id="rainChart"></canvas></div>
+    <div class="card chart-card full"><h3 class="section-title">Air Quality Trend</h3><p class="chart-sub">Hourly US AQI forecast for the next 24 hours</p><canvas id="airChart"></canvas></div>
+  </section>
+  <footer>Weather data: Open-Meteo Forecast API · Air quality data: Open-Meteo Air Quality API<br>For general information only. Always follow official PAGASA advisories during severe weather.</footer>
+</div>
+<script>
+  // Approximate reference coordinates for each municipality in Zamboanga Sibugay.
+  // Forecasts are retrieved separately for the selected municipality.
+  const places = {
+    "Alicia":[7.513,122.936], "Buug":[7.729,123.059], "Diplahan":[7.716,122.999],
+    "Imelda":[7.647,122.953], "Ipil":[7.785,122.586], "Kabasalan":[7.797,122.766],
+    "Mabuhay":[7.417,122.903], "Malangas":[7.630,123.033], "Naga":[7.770,123.004],
+    "Olutanga":[7.310,122.846], "Payao":[7.583,122.802], "Roseller Lim":[7.653,122.470],
+    "Siay":[7.699,122.858], "Talusan":[7.418,123.104], "Titay":[7.854,122.565],
+    "Tungawan":[7.508,122.372]
+  };
+  const $ = id => document.getElementById(id);
+  let charts = {};
+  const weatherText = code => {
+    if(code===0)return ["Clear sky","☀️"];
+    if([1,2].includes(code))return ["Mainly clear / partly cloudy","🌤️"];
+    if(code===3)return ["Overcast","☁️"];
+    if([45,48].includes(code))return ["Foggy","🌫️"];
+    if([51,53,55,56,57].includes(code))return ["Drizzle","🌦️"];
+    if([61,63,65,66,67,80,81,82].includes(code))return ["Rain showers","🌧️"];
+    if([71,73,75,77,85,86].includes(code))return ["Snow","❄️"];
+    if([95,96,99].includes(code))return ["Thunderstorm","⛈️"];
+    return ["Variable conditions","🌥️"];
+  };
+  const dayName = date => new Date(date+"T12:00:00").toLocaleDateString("en-PH",{weekday:"short"});
+  function aqiInfo(v){
+    if(v<=50)return ["Good","Air quality is satisfactory. Enjoy normal outdoor activities.","#dcfce7","#166534"];
+    if(v<=100)return ["Moderate","Air quality is acceptable. Sensitive people may consider limiting prolonged outdoor exertion.","#fef9c3","#854d0e"];
+    if(v<=150)return ["Unhealthy for Sensitive Groups","Sensitive groups should reduce prolonged outdoor exertion.","#ffedd5","#9a3412"];
+    if(v<=200)return ["Unhealthy","Some people may experience health effects. Consider reducing outdoor exertion.","#fee2e2","#991b1b"];
+    if(v<=300)return ["Very Unhealthy","Health alert: reduce outdoor activity.","#f3e8ff","#6b21a8"];
+    return ["Hazardous","Health warning: avoid prolonged outdoor activity.","#fecaca","#7f1d1d"];
+  }
+  function drawChart(id, type, labels, datasets, extra={}){
+    if(charts[id]) charts[id].destroy();
+    charts[id]=new Chart($(id),{
+      type,data:{labels,datasets},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+        plugins:{legend:{position:"bottom",labels:{usePointStyle:true,boxWidth:8,font:{size:11}}}},
+        scales:{x:{grid:{display:false},ticks:{font:{size:10},maxRotation:0}},y:{beginAtZero:extra.zero??false,grid:{color:"#eef2f7"},ticks:{font:{size:10}}}},
+        elements:{line:{tension:.35,borderWidth:2},point:{radius:2,hoverRadius:5}},
+        ...extra.options}
+    });
+  }
+  async function loadWeather(){
+    const name=$("municipality").value, [lat,lon]=places[name];
+    $("loading").style.display="block";$("error").style.display="none";
+    $("place").textContent=name.toUpperCase()+" · ZAMBOANGA SIBUGAY";
+    try{
+      const base=`latitude=${lat}&longitude=${lon}&timezone=Asia%2FManila`;
+      const weatherURL=`https://api.open-meteo.com/v1/forecast?${base}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=7`;
+      const airURL=`https://air-quality-api.open-meteo.com/v1/air-quality?${base}&current=us_aqi,pm2_5,pm10&hourly=us_aqi,pm2_5,pm10&forecast_days=2`;
+      const [wr,ar]=await Promise.all([fetch(weatherURL),fetch(airURL)]);
+      if(!wr.ok)throw new Error("The weather service could not be reached. Please try again.");
+      if(!ar.ok)throw new Error("The air quality service could not be reached. Please try again.");
+      const w=await wr.json(),a=await ar.json(),c=w.current,d=w.daily,ac=a.current;
+      const [desc,icon]=weatherText(c.weather_code);
+      $("temperature").textContent=Math.round(c.temperature_2m)+"°";
+      $("condition").textContent=desc;$("weatherIcon").textContent=icon;
+      $("feels").textContent=Math.round(c.apparent_temperature)+"°";
+      $("humidity").textContent=c.relative_humidity_2m+"%";
+      $("wind").textContent=Math.round(c.wind_speed_10m)+" km/h";
+      const aq=ac.us_aqi??0, info=aqiInfo(aq);
+      $("aqi").textContent=ac.us_aqi??"N/A";$("aqiLabel").textContent=info[0];
+      $("aqiLabel").style.background=info[2];$("aqiLabel").style.color=info[3];
+      $("aqiNote").textContent=info[1];
+      $("pm25").textContent=(ac.pm2_5??"N/A")+" μg/m³";$("pm10").textContent=(ac.pm10??"N/A")+" μg/m³";
+      $("forecast").innerHTML=d.time.map((date,i)=>{
+        const [t,ic]=weatherText(d.weather_code[i]);
+        return `<div class="day"><div class="day-name">${dayName(date)}</div><div class="day-icon">${ic}</div><div class="day-high">${Math.round(d.temperature_2m_max[i])}°</div><div class="day-low">${Math.round(d.temperature_2m_min[i])}°</div><div class="rain-chance">☂ ${d.precipitation_probability_max[i]??0}% rain</div></div>`;
+      }).join("");
+      const labels=d.time.map(dayName);
+      drawChart("tempChart","line",labels,[
+        {label:"Maximum",data:d.temperature_2m_max,borderColor:"#f59e0b",backgroundColor:"#f59e0b22"},
+        {label:"Minimum",data:d.temperature_2m_min,borderColor:"#38bdf8",backgroundColor:"#38bdf822"}
+      ]);
+      drawChart("rainChart","bar",labels,[{label:"Rainfall (mm)",data:d.precipitation_sum,backgroundColor:"#38bdf8",borderRadius:7}],{zero:true});
+      const now=a.hourly.time.findIndex(t=>t>=c.time);
+      const start=now>=0?now:0, end=Math.min(start+24,a.hourly.time.length);
+      const hours=a.hourly.time.slice(start,end).map(t=>new Date(t).toLocaleTimeString("en-PH",{hour:"numeric",hour12:true}));
+      const aqis=a.hourly.us_aqi.slice(start,end);
+      drawChart("airChart","line",hours,[{label:"US AQI",data:aqis,borderColor:"#8b5cf6",backgroundColor:"#8b5cf622",fill:true}],{zero:true});
+      $("updated").textContent="Updated "+new Date().toLocaleTimeString("en-PH",{hour:"numeric",minute:"2-digit"});
+    }catch(e){
+      $("error").textContent=e.message||"Something went wrong while loading weather data.";
+      $("error").style.display="block";
+    }finally{$("loading").style.display="none";}
+  }
+  $("municipality").addEventListener("change",loadWeather);
+  $("refresh").addEventListener("click",loadWeather);
+  loadWeather();
+</script>
+</body>
+</html>
